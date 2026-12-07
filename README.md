@@ -1,8 +1,10 @@
 # codeqa
 
-Responde perguntas em linguagem natural sobre uma base de código e entrega **respostas com citações** que apontam para arquivos e as linhas exatas do código. Caso o repositório não conténha a resposta, o sistema dispara um aviso.
+[![CI](https://github.com/ghenriquesilva-ufms/codeqa/actions/workflows/ci.yml/badge.svg)](https://github.com/ghenriquesilva-ufms/codeqa/actions/workflows/ci.yml) [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 
-O objetivo deste projeto não é só ser "um chatbot sobre código", e sim **medir se a recuperação de informação realmente funciona**: ele inclui um conjunto de avaliação rotulado, uma divisão de teste (que nunca foi usada para ajuste) e uma verificação no CI que falha caso a qualidade da busca piorar.
+Faça perguntas em linguagem natural sobre uma base de código e receba **respostas com citações** que apontam para os arquivos e as linhas exatas do código. Se o repositório não tiver a resposta, o sistema avisa em vez de inventar.
+
+O objetivo deste projeto não é só ser "um chatbot sobre código", e sim **medir se a recuperação de informação realmente funciona**: ele inclui um conjunto de avaliação rotulado, uma divisão de teste (que nunca foi usada para ajuste) e uma verificação no CI que falha se a qualidade da busca piorar.
 
 ```
 $ codeqa ask "How are bundled short options like -abc parsed?"
@@ -13,9 +15,9 @@ $ codeqa ask "How are bundled short options like -abc parsed?"
 ## Funcionalidades
 
 - **Divisão de código consciente da estrutura.** O Python é dividido pela AST (um trecho por função ou método, com o cabeçalho da classe separado), então cada trecho é uma unidade com sentido e números de linha exatos. Outras linguagens usam janelas de linhas com sobreposição, e Python inválido também cai nesse caso.
-- **Busca híbrida.** BM25 e busca vetorial combinados com Reciprocal Rank Fusion, que é mais uma prioridade para código-fonte em relação a testes e documentação, e um limite por arquivo para diversificar os resultados.
+- **Busca híbrida.** BM25 e busca vetorial combinados com Reciprocal Rank Fusion. Testes e documentação têm menos peso que o código-fonte, e há um limite de resultados por arquivo para a lista não ficar repetitiva.
 - **Embeddings plugáveis.** O padrão é um embedder offline por hashing (sem downloads). Use `st:<modelo>` para sentence-transformers ou `openai:<modelo>` para qualquer endpoint compatível com a API da OpenAI.
-- **Respostas fundamentadas.** O LLM recebe trechos numerados e precisa citá-los. Citações que apontam para nada são descartadas, e a falta de citação é sinalizada caso ocorra.
+- **Respostas fundamentadas.** O LLM recebe trechos numerados e precisa citá-los. Citações que apontam para nada são descartadas, e se o modelo não citar nada, isso aparece na resposta em vez de ser disfarçado.
 - **Abstenção.** Se nenhum trecho recuperado cobre os termos da pergunta (ponderados por IDF), o sistema recusa **sem chamar o LLM**.
 - **Agente com ferramentas.** A opção `--agent` permite que o modelo chame `search_code`, `read_file` e `grep` em vários passos. As citações finais são validadas contra arquivos e intervalos de linhas reais.
 - **Qualquer backend de LLM.** Funciona com Ollama, OpenAI, vLLM ou qualquer serviço compatível com a API da OpenAI. Sem LLM configurado, roda em modo apenas de recuperação.
@@ -25,11 +27,11 @@ $ codeqa ask "How are bundled short options like -abc parsed?"
 
 ```bash
 pip install -e ".[dev]"
-./scripts/fetch_eval_repo.sh .cache/click      
-codeqa index .cache/click                      
+./scripts/fetch_eval_repo.sh .cache/click      # qualquer repositório serve; este é o alvo fixo da avaliação
+codeqa index .cache/click                      # -> .codeqa_index/
 codeqa search "how does the option parser match long options"
 codeqa ask "How does the CliRunner capture stdout?"
-codeqa serve                                   
+codeqa serve                                   # http://127.0.0.1:8000
 ```
 
 Para usar um LLM, copie `.env.example` para `.env` e defina `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL` (um modelo local do Ollama, por exemplo, não precisa de chave). Sem `LLM_MODEL`, as respostas são apenas de recuperação.
@@ -62,7 +64,7 @@ Abstenção na divisão de teste (6 perguntas sem resposta e 19 respondíveis): 
 
 ### Limitações conhecidas
 
-- **Avaliação pequena e de um único repositório** significa que os números não podem ser tratados como um benchmark; os rótulos escritos são a partir do código-fonte, e foram escritos à mão a partir do código-fonte e um script confere sua validade (todo símbolo esperado precisa existir).
+- **Avaliação pequena e de um único repositório**, então os números não valem como benchmark. Os rótulos foram escritos à mão a partir do código-fonte, e um script confere se todo símbolo esperado existe.
 - **A abstenção falha em perguntas que reaproveitam vocabulário comum** ("schedule background jobs with Celery" casa com palavras comuns do repositório). Um reranker ou uma checagem de relevância por LLM resolveria isso, mas ainda não foi construído.
 - **Palavras como "test" na pergunta puxam resultados para arquivos de teste.** A prioridade por tipo de arquivo reduz o problema mas não o elimina.
 - **A qualidade das respostas (fidelidade ao contexto) ainda não é medida.** O avaliador mede recuperação e abstenção sem LLM. Uma avaliação de fidelidade com LLM fazendo uma verificação mais profunda exige um backend configurado.
@@ -88,7 +90,11 @@ evals/          perguntas + verificação de qualidade no CI    tests/   35 test
 ## Desenvolvimento
 
 ```bash
-pytest -q                      # faz testes unitários sem rede
+pytest -q                      # testes unitários, sem precisar de rede
 codeqa index .cache/click && pytest -q evals/test_quality_gate.py   # piso de qualidade da busca (o CI roda isso)
 docker build -t codeqa . && docker run -p 8000:8000 -v "$PWD/.codeqa_index:/data/index" codeqa
 ```
+
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).

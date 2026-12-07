@@ -1,9 +1,8 @@
+from conftest import FakeLLM
 from fastapi.testclient import TestClient
 
 from codeqa.api import create_app
 from codeqa.llm import Reply
-
-from conftest import FakeLLM
 
 
 def test_health_search_and_ask(index):

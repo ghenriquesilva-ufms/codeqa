@@ -1,9 +1,9 @@
 import os
 
+from conftest import FakeLLM
+
 from codeqa.agent import RepoTools, run_agent
 from codeqa.llm import Reply, ToolCall
-
-from conftest import FakeLLM
 
 
 def test_agent_uses_tools_then_answers_with_validated_citations(index):
@@ -20,7 +20,8 @@ def test_agent_uses_tools_then_answers_with_validated_citations(index):
 
 
 def test_agent_stops_at_step_limit(index):
-    loop = [Reply(None, [ToolCall(f"c{i}", "grep", {"text": "parse"})]) for i in range(3)] + [Reply("final pkg/db.py:1-3")]
+    calls = [Reply(None, [ToolCall(f"c{i}", "grep", {"text": "parse"})]) for i in range(3)]
+    loop = [*calls, Reply("final pkg/db.py:1-3")]
     ans = run_agent(index, "q", FakeLLM(loop), max_steps=3)
     assert len(ans.steps) == 3 and ans.text.startswith("final")
 

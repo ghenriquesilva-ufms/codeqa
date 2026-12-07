@@ -57,9 +57,12 @@ def main(argv: list[str] | None = None) -> None:
         from .llm import llm_from_env
 
         idx, llm = _load(args), llm_from_env()
-        if args.agent and llm is None:
-            sys.exit("Agent mode needs an LLM: set LLM_MODEL (see .env.example).")
-        ans = run_agent(idx, args.question, llm) if args.agent else ask(idx, args.question, llm)
+        if args.agent:
+            if llm is None:
+                sys.exit("Agent mode needs an LLM: set LLM_MODEL (see .env.example).")
+            ans = run_agent(idx, args.question, llm)
+        else:
+            ans = ask(idx, args.question, llm)
         print(ans.text)
         for c in ans.citations:
             print(f"  - {c}")

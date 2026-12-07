@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import json
-from typing import Iterable
+from collections.abc import Iterable
 
 from ..index import CodeIndex
 from ..retrieve import search
-from .metrics import abstention_scores, first_relevant_rank, file_hit, summarise
+from .metrics import abstention_scores, file_hit, first_relevant_rank, summarise
 
 MODES = ("bm25", "dense", "hybrid")
 

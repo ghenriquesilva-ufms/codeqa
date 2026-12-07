@@ -45,7 +45,7 @@ class HashingEmbedder:
             counts: dict[str, int] = {}
             for t in toks:
                 counts[t] = counts.get(t, 0) + 1
-            for a, b in zip(toks, toks[1:]):  # bigrams add a little word-order signal
+            for a, b in zip(toks, toks[1:], strict=False):  # bigrams add a little word-order signal
                 counts[f"{a}_{b}"] = counts.get(f"{a}_{b}", 0) + 1
             for tok, c in counts.items():
                 idx, sign = self._slot(tok)

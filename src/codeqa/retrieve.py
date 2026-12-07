@@ -20,9 +20,11 @@ def path_kind(path: str) -> str:
     low = path.lower()
     parts = low.split("/")
     name = parts[-1]
-    if any(p in ("tests", "test", "testing") for p in parts[:-1]) or name.startswith("test_") or name.endswith("_test.py"):
+    in_test_dir = any(p in ("tests", "test", "testing") for p in parts[:-1])
+    if in_test_dir or name.startswith("test_") or name.endswith("_test.py"):
         return "test"
-    if low.endswith(DOC_EXT) or "docs" in parts[:-1] or "examples" in parts[:-1] or name.startswith(("changes", "changelog", "history")):
+    in_doc_dir = any(p in ("docs", "examples") for p in parts[:-1])
+    if low.endswith(DOC_EXT) or in_doc_dir or name.startswith(("changes", "changelog", "history")):
         return "doc"
     return "source"
 

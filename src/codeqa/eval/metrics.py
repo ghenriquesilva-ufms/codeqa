@@ -45,10 +45,10 @@ def summarise(ranks: list[int | None], ks=(1, 3, 5, 10)) -> dict[str, float]:
 
 def abstention_scores(confident: list[bool], answerable: list[bool]) -> dict[str, float]:
     """Treat 'abstain' as the positive class for unanswerable questions."""
-    tp = sum(1 for c, a in zip(confident, answerable) if not c and not a)  # correctly abstained
-    fn = sum(1 for c, a in zip(confident, answerable) if c and not a)  # answered an unanswerable one
-    fp = sum(1 for c, a in zip(confident, answerable) if not c and a)  # refused an answerable one
-    tn = sum(1 for c, a in zip(confident, answerable) if c and a)
+    tp = sum(1 for c, a in zip(confident, answerable, strict=True) if not c and not a)  # correctly abstained
+    fn = sum(1 for c, a in zip(confident, answerable, strict=True) if c and not a)  # answered an unanswerable one
+    fp = sum(1 for c, a in zip(confident, answerable, strict=True) if not c and a)  # refused an answerable one
+    tn = sum(1 for c, a in zip(confident, answerable, strict=True) if c and a)
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0

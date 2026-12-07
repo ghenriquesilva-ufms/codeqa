@@ -43,7 +43,7 @@ def _windows(lines: list[str], offset: int, size: int = WINDOW, overlap: int = O
     i = 0
     while i < len(lines):
         part = lines[i : i + size]
-        if any(l.strip() for l in part):
+        if any(ln.strip() for ln in part):
             yield offset + i, offset + i + len(part) - 1, "\n".join(part)
         if i + size >= len(lines):
             break
@@ -53,13 +53,17 @@ def _windows(lines: list[str], offset: int, size: int = WINDOW, overlap: int = O
 def _emit(out: list, path, start, end, kind, name, lines):
     """Append a chunk for lines[start-1:end], splitting into windows if it is too long."""
     body = lines[start - 1 : end]
-    if not any(l.strip() for l in body):
+    if not any(ln.strip() for ln in body):
         return
     if len(body) <= MAX_LINES:
         out.append((path, start, end, kind, name, "\n".join(body)))
         return
     for n, (s, e, t) in enumerate(_windows(body, start)):
         out.append((path, s, e, kind, f"{name}#{n + 1}", t))
+
+
+def _last_line(node: ast.stmt) -> int:
+    return node.end_lineno or node.lineno  # parsed nodes always have end_lineno; the fallback satisfies typing
 
 
 def _first_line(node) -> int:
@@ -82,11 +86,11 @@ def _chunk_python(path: str, source: str) -> list[tuple] | None:
 
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            s, e = _first_line(node), node.end_lineno
+            s, e = _first_line(node), _last_line(node)
             _emit(out, path, s, e, "function", node.name, lines)
             cover(s, e)
         elif isinstance(node, ast.ClassDef):
-            s, e = _first_line(node), node.end_lineno
+            s, e = _first_line(node), _last_line(node)
             methods = [n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
             if e - s + 1 <= MAX_LINES or not methods:
                 _emit(out, path, s, e, "class", node.name, lines)
@@ -94,14 +98,16 @@ def _chunk_python(path: str, source: str) -> list[tuple] | None:
                 header_end = _first_line(methods[0]) - 1
                 _emit(out, path, s, header_end, "class", node.name, lines)
                 for m in methods:
-                    _emit(out, path, _first_line(m), m.end_lineno, "function", f"{node.name}.{m.name}", lines)
+                    _emit(out, path, _first_line(m), _last_line(m), "function", f"{node.name}.{m.name}", lines)
                 # Class-level statements between/after methods (attributes, nested classes).
                 prev = header_end
-                for m in methods + [None]:
-                    gap_end = (_first_line(m) - 1) if m else e
+                for m in methods:
+                    gap_end = _first_line(m) - 1
                     if gap_end > prev:
                         _emit(out, path, prev + 1, gap_end, "class", node.name, lines)
-                    prev = m.end_lineno if m else e
+                    prev = _last_line(m)
+                if e > prev:
+                    _emit(out, path, prev + 1, e, "class", node.name, lines)
             cover(s, e)
 
     # Module-level code (imports, constants, docstring) as its own chunks.

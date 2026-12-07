@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Callable
 
 from .answer import Answer, Citation
 from .index import CodeIndex
@@ -20,15 +21,18 @@ MAX_READ_LINES = 200
 
 TOOLS = [
     {"type": "function", "function": {
-        "name": "search_code", "description": "Search the repository for code relevant to a natural-language or identifier query.",
+        "name": "search_code",
+        "description": "Search the repository for code relevant to a natural-language or identifier query.",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}},
     {"type": "function", "function": {
-        "name": "read_file", "description": f"Read lines of a repository file (max {MAX_READ_LINES} lines). Paths are repo-relative.",
+        "name": "read_file",
+        "description": f"Read lines of a repository file (max {MAX_READ_LINES} lines). Paths are repo-relative.",
         "parameters": {"type": "object", "properties": {
             "path": {"type": "string"}, "start_line": {"type": "integer"}, "end_line": {"type": "integer"}},
             "required": ["path"]}}},
     {"type": "function", "function": {
-        "name": "grep", "description": "Find lines containing a literal string (case-insensitive) across indexed files.",
+        "name": "grep",
+        "description": "Find lines containing a literal string (case-insensitive) across indexed files.",
         "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}}},
 ]
 
@@ -92,7 +96,9 @@ class RepoTools:
         return "\n".join(out) or "No matches."
 
     def call(self, name: str, args: dict) -> str:
-        fn = {"search_code": self.search_code, "read_file": self.read_file, "grep": self.grep}.get(name)
+        handlers: dict[str, Callable[..., str]] = {
+            "search_code": self.search_code, "read_file": self.read_file, "grep": self.grep}
+        fn = handlers.get(name)
         if fn is None:
             return f"Error: unknown tool {name!r}."
         try:
@@ -128,6 +134,7 @@ def run_agent(index: CodeIndex, question: str, llm: LLM, max_steps: int = 6) -> 
         for c in reply.tool_calls:
             trace.append(f"{c.name}({json.dumps(c.arguments)[:100]})")
             messages.append({"role": "tool", "tool_call_id": c.id, "content": tools.call(c.name, c.arguments)})
-    messages.append({"role": "user", "content": "Step limit reached. Answer now from what you have found, with citations."})
+    messages.append({"role": "user",
+                     "content": "Step limit reached. Answer now from what you have found, with citations."})
     text = (llm.chat(messages).content or "").strip()
     return Answer(text, _valid_citations(text, tools), mode="agent", steps=trace)

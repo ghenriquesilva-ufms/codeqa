@@ -6,11 +6,12 @@ import re
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+")
 _PART = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 
+# A whitespace-separated string keeps this long word list readable.
 STOPWORDS = frozenset(
     """a an the of to in for and or it its this that these those with from by on at as be is are was were
     can could should would do does did how what where which when why who whom i you me my we our your
     use used using uses if then else not no yes into over under about between also any some there
-    code file files function method class""".split()
+    code file files function method class""".split()  # noqa: SIM905
 )
 
 

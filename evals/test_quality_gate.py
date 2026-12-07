@@ -11,7 +11,8 @@ pytestmark = pytest.mark.skipif(not os.path.isdir(INDEX_DIR), reason="no index b
 
 
 def test_retrieval_quality_floor():
-    report = run_eval(CodeIndex.load(INDEX_DIR), load_questions(os.path.join(os.path.dirname(__file__), "click_questions.jsonl")))
+    questions = os.path.join(os.path.dirname(__file__), "click_questions.jsonl")
+    report = run_eval(CodeIndex.load(INDEX_DIR), load_questions(questions))
     test = report["splits"]["test"]
     assert test["retrieval"]["bm25"]["hit@5"] >= 0.60  # measured 0.68 when this gate was set
     assert test["abstention"]["answerable_kept"] >= 0.95

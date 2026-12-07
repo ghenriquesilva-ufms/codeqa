@@ -1,8 +1,8 @@
+from conftest import FakeLLM
+
 from codeqa.answer import ask, extract_citations
 from codeqa.llm import Reply
 from codeqa.retrieve import search
-
-from conftest import FakeLLM
 
 
 def test_abstains_without_calling_llm(index):

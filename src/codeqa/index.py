@@ -30,7 +30,7 @@ class CodeIndex:
         self.chunk_tokens = [set(d) for d in docs]
 
     @classmethod
-    def build(cls, repo: str, embedder: Embedder | None = None) -> "CodeIndex":
+    def build(cls, repo: str, embedder: Embedder | None = None) -> CodeIndex:
         embedder = embedder or get_embedder()
         files = collect_files(repo)
         chunks = build_chunks(files)
@@ -49,7 +49,7 @@ class CodeIndex:
             json.dump(meta, fh, indent=2)
 
     @classmethod
-    def load(cls, directory: str) -> "CodeIndex":
+    def load(cls, directory: str) -> CodeIndex:
         with open(os.path.join(directory, "meta.json")) as fh:
             meta = json.load(fh)
         with open(os.path.join(directory, "chunks.jsonl"), encoding="utf-8") as fh:
