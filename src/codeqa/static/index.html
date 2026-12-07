@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>codeqa</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:3rem auto;padding:0 1rem;color:#1d2433}
+  h1{font-size:1.4rem;margin:0 0 .25rem} p.sub{color:#5b6477;margin:0 0 1.5rem}
+  form{display:flex;gap:.5rem} input[type=text]{flex:1;padding:.6rem .75rem;border:1px solid #c5cbd8;border-radius:6px;font:inherit}
+  button{padding:.6rem 1rem;border:0;border-radius:6px;background:#2b59c3;color:#fff;font:inherit;cursor:pointer}
+  button:disabled{opacity:.6} label{font-size:.9rem;color:#5b6477;display:inline-block;margin-top:.6rem}
+  #out{margin-top:1.5rem;white-space:pre-wrap} .cite{display:block;font:13px ui-monospace,monospace;color:#2b59c3}
+  .muted{color:#5b6477;font-size:.85rem;margin-top:.75rem}
+</style>
+<h1>codeqa</h1><p class="sub">Ask a question about the indexed codebase.</p>
+<form id="f"><input id="q" type="text" placeholder="How does the option parser handle short flags?" required minlength="3" maxlength="500">
+<button id="b">Ask</button></form>
+<label><input id="agent" type="checkbox"> use agent mode (needs an LLM)</label>
+<div id="out" aria-live="polite"></div>
+<script>
+const f=document.getElementById('f'),out=document.getElementById('out'),b=document.getElementById('b');
+f.addEventListener('submit',async e=>{
+  e.preventDefault(); b.disabled=true; out.textContent='Thinking…';
+  try{
+    const r=await fetch('/ask',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({question:q.value,agent:agent.checked})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.detail||r.statusText);
+    out.textContent=d.text;
+    (d.citations||[]).forEach(c=>{const s=document.createElement('span');s.className='cite';s.textContent=c;out.appendChild(s)});
+    if(d.steps&&d.steps.length){const m=document.createElement('div');m.className='muted';m.textContent='Agent steps: '+d.steps.join(' → ');out.appendChild(m)}
+  }catch(err){out.textContent='Error: '+err.message}finally{b.disabled=false}
+});
+</script>

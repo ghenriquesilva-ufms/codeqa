@@ -1,0 +1,7 @@
+.git
+.cache
+.codeqa_index
+__pycache__
+*.egg-info
+.env
+tests
