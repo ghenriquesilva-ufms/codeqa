@@ -25,11 +25,11 @@ $ codeqa ask "How are bundled short options like -abc parsed?"
 
 ```bash
 pip install -e ".[dev]"
-./scripts/fetch_eval_repo.sh .cache/click      # qualquer repositório serve; este é o alvo fixo da avaliação
-codeqa index .cache/click                      # -> .codeqa_index/
+./scripts/fetch_eval_repo.sh .cache/click      
+codeqa index .cache/click                      
 codeqa search "how does the option parser match long options"
 codeqa ask "How does the CliRunner capture stdout?"
-codeqa serve                                   # http://127.0.0.1:8000
+codeqa serve                                   
 ```
 
 Para usar um LLM, copie `.env.example` para `.env` e defina `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL` (um modelo local do Ollama, por exemplo, não precisa de chave). Sem `LLM_MODEL`, as respostas são apenas de recuperação.
@@ -88,7 +88,7 @@ evals/          perguntas + verificação de qualidade no CI    tests/   35 test
 ## Desenvolvimento
 
 ```bash
-pytest -q                      # testes unitários, sem precisar de rede
+pytest -q                      # faz testes unitários sem rede
 codeqa index .cache/click && pytest -q evals/test_quality_gate.py   # piso de qualidade da busca (o CI roda isso)
 docker build -t codeqa . && docker run -p 8000:8000 -v "$PWD/.codeqa_index:/data/index" codeqa
 ```
