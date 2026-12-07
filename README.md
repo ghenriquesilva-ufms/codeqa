@@ -1,6 +1,6 @@
 # codeqa
 
-Faça perguntas em linguagem natural sobre uma base de código e receba **respostas com citações** que apontam para arquivos as linhas exatas do código. Caso o repositório não conténha a resposta, o sistema dispara um aviso.
+Responde perguntas em linguagem natural sobre uma base de código e entrega **respostas com citações** que apontam para arquivos e as linhas exatas do código. Caso o repositório não conténha a resposta, o sistema dispara um aviso.
 
 O objetivo deste projeto não é só ser "um chatbot sobre código", e sim **medir se a recuperação de informação realmente funciona**: ele inclui um conjunto de avaliação rotulado, uma divisão de teste (que nunca foi usada para ajuste) e uma verificação no CI que falha caso a qualidade da busca piorar.
 
